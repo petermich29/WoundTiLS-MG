@@ -11,7 +11,7 @@ WoundTiLS-MG/
 ├── readme.md                  # Documentation du jeu de données
 ├── LICENSE.md                 # Licence CC BY-NC 4.0
 ├── metadata.csv               # Métadonnées cliniques anonymisées (788 lignes)
-├── cv_fold.csv                # Stratification 5-folds par plaie/patient (788 lignes)
+├── cv_fold.csv                # Stratification 5-folds groupée au niveau plaie (788 lignes)
 ├── dataset_statistics.png     # Visualisation des statistiques descriptives
 ├── images/                    # 788 photographies cliniques anonymisées (.jpg, sans EXIF)
 ├── masks-binary/              # 788 masques binaires de la plaie (.png)
@@ -110,7 +110,13 @@ Nombre moyen de classes tissulaires par image : **1,78**
 
 ## Validation croisée pré-stratifiée (5-Folds)
 
-Le dataset est pré-stratifié en 5 plis (`cv_fold.csv`) via une **stratification multi-label** prenant en compte les étiologies et la répartition volumique des tissus de chaque plaie. **Séparation stricte au niveau plaie/patient** : les images d'une même plaie ne chevauchent jamais plusieurs plis.
+Le dataset est pré-stratifié en 5 plis pour l'entraînement et la validation par **stratification multi-label groupée au niveau de la plaie (`wound_id`)** (`MultilabelStratifiedKFold`, 5 plis, `random_state=42`).
+
+Pour chaque plaie unique (101 plaies), les pixels des masques sont agrégés sur l'ensemble de ses visites longitudinales afin de stratifier conjointement sur :
+- l'étiologie de la plaie (`etiology_code`) ;
+- la proportion de chacune des 4 classes tissulaires (hors fond), discrétisée en 4 niveaux : absente (`0 %`), faible (`< 10 %`), moyenne (`10–40 %`) et forte (`≥ 40 %`).
+
+Toutes les photographies (visites successives) d'une même plaie (`wound_id`) sont ainsi affectées à un seul et même pli, évitant tout chevauchement longitudinal entre entraînement et validation. Le mapping image → fold est fourni dans le fichier `cv_fold.csv`.
 
 ### Profils de stratification du jeu de données WoundTiLS-MG
 
@@ -170,9 +176,3 @@ Le dataset est pré-stratifié en 5 plis (`cv_fold.csv`) via une **stratificatio
 - **Anonymisation** : toutes les images et métadonnées tabulaires sont systématiquement anonymisées (aucun identifiant nominatif, visages et zones corporelles identifiantes exclus, absence de métadonnées EXIF/GPS dans les fichiers `.jpg`).
 
 ---
-
-## Accès, extrait public et licence
-
-- **Accès au jeu complet** : diffusé en accès restreint (*Restricted Access*) sur Zenodo exclusivement pour la recherche académique et scientifique non commerciale, sur demande motivée soumise à un accord de partage de données (*Data Sharing Agreement*). Toute redistribution ou tentative de ré-identification est interdite.
-- **Extrait public** : un extrait public de 101 paires image/masque (1 image par plaie, visite médiane) est accessible sur GitHub : https://github.com/petermich29/WoundTiLS-MG
-- **Licence** : [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/) — voir [LICENSE.md](LICENSE.md).
